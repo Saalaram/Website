@@ -12,10 +12,12 @@ export default function SaalaramContactForm({ defaultSubject = '' }) {
   });
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setSubmitError('');
     try {
       await submitQuoteInquiry({
         customerName: formData.name,
@@ -26,8 +28,9 @@ export default function SaalaramContactForm({ defaultSubject = '' }) {
         brand: 'Saalaram Solutions',
       });
       setSubmitted(true);
-    } catch {
-      setSubmitted(true);
+    } catch (err) {
+      console.error('Enquiry submission failed:', err);
+      setSubmitError('Sorry, your enquiry could not be sent. Please try again, or call us directly.');
     }
     setLoading(false);
   };
@@ -202,6 +205,12 @@ export default function SaalaramContactForm({ defaultSubject = '' }) {
                     }}
                   />
                 </div>
+
+                {submitError && (
+                  <p role="alert" style={{ color: '#fca5a5', fontSize: '0.9rem', margin: '0 0 12px' }}>
+                    {submitError}
+                  </p>
+                )}
 
                 <button
                   type="submit"

@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// Project and product photos are public; only admins upload them.
+// Blueprints attached to enquiries can be uploaded by anyone but only admins
+// can open them. Size limits here must match src/firebase/api.js.
+// Admins are users with a document at admins/{uid} in Firestore (see firestore.rules).
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAdmin() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+
+    function isImageUnder(maxMb) {
+      return request.resource.size < maxMb * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    match /projects/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isImageUnder(10);
+      allow delete: if isAdmin();
+    }
+
+    match /products/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isImageUnder(10);
+      allow delete: if isAdmin();
+    }
+
+    match /blueprints/{fileName} {
+      allow read, delete: if isAdmin();
+      // New files only (no overwriting): PDF, images, or AutoCAD .dwg, up to 15 MB.
+      allow create: if resource == null
+        && request.resource.size < 15 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*')
+            || request.resource.contentType == 'application/pdf'
+            || fileName.lower().matches('.*[.]dwg'));
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

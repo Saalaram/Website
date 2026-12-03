@@ -13,20 +13,43 @@ import {
   Download, 
   LogOut, 
   Search, 
-  RefreshCw 
+  RefreshCw,
+  AlertTriangle
 } from 'lucide-react';
 import { 
   getProjects, 
   createProject, 
   getProducts, 
   createProduct, 
-  getInquiries 
+  getInquiries,
+  getAttachmentUrl
 } from '../../firebase/api';
+import { isFirebaseConfigured } from '../../firebase/config';
+import { onAdminAuthChange, adminSignIn, adminSignOut } from '../../firebase/auth';
+
+const errorBoxStyle = {
+  background: 'rgba(239, 68, 68, 0.12)',
+  border: '1px solid rgba(239, 68, 68, 0.6)',
+  color: '#fca5a5',
+  padding: '0.85rem 1rem',
+  borderRadius: '10px',
+  marginBottom: '1.5rem',
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: '0.6rem',
+  fontSize: '0.9rem'
+};
 
 export default function AdminDashboard() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [email, setEmail] = useState('admin@saalaram.com');
-  const [password, setPassword] = useState('admin123');
+  // Demo mode (no Firebase settings): open the dashboard without a login;
+  // everything it saves stays in this browser only.
+  const [isAuthenticated, setIsAuthenticated] = useState(!isFirebaseConfigured);
+  const [authChecking, setAuthChecking] = useState(isFirebaseConfigured);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
+  const [loginError, setLoginError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   const [activeAdminTab, setActiveAdminTab] = useState('inquiries'); // inquiries, projects, products
 
@@ -61,55 +84,130 @@ export default function AdminDashboard() {
 
   const [actionSuccessMsg, setActionSuccessMsg] = useState('');
 
-  // Login handler
-  const handleLogin = (e) => {
-    e.preventDefault();
-    if (email === 'admin@saalaram.com' && password === 'admin123') {
-      setIsAuthenticated(true);
-      loadAdminData();
-    } else {
-      alert("Invalid Admin Credentials. Default login: admin@saalaram.com / admin123");
+  const loadAdminData = async () => {
+    setLoading(true);
+    setActionError('');
+    try {
+      const [inqData, projData, prodData] = await Promise.all([
+        getInquiries(),
+        getProjects('All'),
+        getProducts('All')
+      ]);
+      setInquiries(inqData);
+      setProjects(projData);
+      setProducts(prodData);
+    } catch (err) {
+      setActionError(`Could not load dashboard data: ${err.message}`);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const loadAdminData = async () => {
-    setLoading(true);
-    const [inqData, projData, prodData] = await Promise.all([
-      getInquiries(),
-      getProjects('All'),
-      getProducts('All')
-    ]);
-    setInquiries(inqData);
-    setProjects(projData);
-    setProducts(prodData);
-    setLoading(false);
+  // Follow Firebase sign-in state (survives page reloads)
+  useEffect(() => {
+    if (!isFirebaseConfigured) {
+      loadAdminData();
+      return undefined;
+    }
+    const unsubscribe = onAdminAuthChange(({ isAdmin, error }) => {
+      setIsAuthenticated(isAdmin);
+      setAuthChecking(false);
+      if (error) setLoginError(`Could not check admin access: ${error}`);
+      if (isAdmin) loadAdminData();
+    });
+    return unsubscribe;
+  }, []);
+
+  // Login handler
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginError('');
+    setSigningIn(true);
+    try {
+      await adminSignIn(email.trim(), password);
+      setPassword('');
+      // onAdminAuthChange switches to the dashboard and loads the data.
+    } catch (err) {
+      setLoginError(err.message);
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    if (isFirebaseConfigured) await adminSignOut();
+    setIsAuthenticated(!isFirebaseConfigured);
+    setInquiries([]);
+  };
+
+  const showSuccess = (msg) => {
+    setActionSuccessMsg(msg);
+    setTimeout(() => setActionSuccessMsg(''), 4000);
   };
 
   // Add Project submit
   const handleAddProject = async (e) => {
     e.preventDefault();
-    if (!newProject.title) return alert("Title is required");
+    if (!newProject.title) return;
     setLoading(true);
-    await createProject(newProject, projectFile);
-    setActionSuccessMsg("New Project uploaded & saved to Firebase Storage + Firestore!");
-    setNewProject({ title: '', category: 'Civil Engineering', clientName: '', location: '', squareFeet: '', year: '2026', description: '' });
-    setProjectFile(null);
-    loadAdminData();
-    setTimeout(() => setActionSuccessMsg(''), 4000);
+    setActionError('');
+    try {
+      await createProject(newProject, projectFile);
+      showSuccess("Project saved and published.");
+      setNewProject({ title: '', category: 'Civil Engineering', clientName: '', location: '', squareFeet: '', year: '2026', description: '' });
+      setProjectFile(null);
+      e.target.reset();
+      await loadAdminData();
+    } catch (err) {
+      setActionError(`Project was not saved: ${err.message}`);
+      setLoading(false);
+    }
   };
 
   // Add Product submit
   const handleAddProduct = async (e) => {
     e.preventDefault();
-    if (!newProduct.name) return alert("Product name is required");
+    if (!newProduct.name) return;
     setLoading(true);
-    await createProduct(newProduct, productFile);
-    setActionSuccessMsg("New Product added & published to Firebase catalog!");
-    setNewProduct({ name: '', category: 'Windows', material: '', glassType: '', description: '', rating: '4.9/5' });
-    setProductFile(null);
-    loadAdminData();
-    setTimeout(() => setActionSuccessMsg(''), 4000);
+    setActionError('');
+    try {
+      await createProduct(newProduct, productFile);
+      showSuccess("Product saved and published to the catalogue.");
+      setNewProduct({ name: '', category: 'Windows', material: '', glassType: '', description: '', rating: '4.9/5' });
+      setProductFile(null);
+      e.target.reset();
+      await loadAdminData();
+    } catch (err) {
+      setActionError(`Product was not saved: ${err.message}`);
+      setLoading(false);
+    }
   };
+
+  // Open an uploaded blueprint (only admins can read these files)
+  const handleOpenAttachment = async (inq) => {
+    if (!inq.attachedFilePath) return;
+    setActionError('');
+    // Open the tab during the click itself; browsers (especially on phones)
+    // block tabs opened later, after the download link has been fetched.
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    try {
+      const url = await getAttachmentUrl(inq.attachedFilePath);
+      if (tab) tab.location.href = url;
+      else window.location.href = url;
+    } catch (err) {
+      if (tab) tab.close();
+      setActionError(`Could not open attachment: ${err.message}`);
+    }
+  };
+
+  if (authChecking) {
+    return (
+      <section className="section-padding" style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
+        <p style={{ color: 'var(--text-muted)' }}>Checking sign-in…</p>
+      </section>
+    );
+  }
 
   if (!isAuthenticated) {
     return (
@@ -139,12 +237,20 @@ export default function AdminDashboard() {
               </p>
             </div>
 
+            {loginError && (
+              <div style={errorBoxStyle} role="alert">
+                <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+                <span>{loginError}</span>
+              </div>
+            )}
+
             <form onSubmit={handleLogin}>
               <div className="form-group">
                 <label className="form-label">Admin Email</label>
                 <input 
                   type="email" 
                   className="form-input" 
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -156,14 +262,15 @@ export default function AdminDashboard() {
                 <input 
                   type="password" 
                   className="form-input" 
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
               </div>
 
-              <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '0.85rem' }}>
-                <span>Sign In to Admin Console</span>
+              <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '0.85rem' }} disabled={signingIn}>
+                <span>{signingIn ? 'Signing in…' : 'Sign In to Admin Console'}</span>
               </button>
             </form>
           </div>
@@ -190,7 +297,7 @@ export default function AdminDashboard() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--accent-gold)' }}>
               <Shield size={18} />
               <span style={{ fontSize: '0.85rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Firebase Authenticated Administrator
+                {isFirebaseConfigured ? 'Signed-in Administrator' : 'Demo Mode — not connected to Firebase'}
               </span>
             </div>
             <h2 className="heading-serif" style={{ fontSize: '2.2rem', color: '#FFF' }}>
@@ -199,16 +306,32 @@ export default function AdminDashboard() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <button onClick={loadAdminData} className="btn btn-secondary" style={{ padding: '0.6rem 1.2rem' }}>
+            <button onClick={loadAdminData} className="btn btn-secondary" style={{ padding: '0.6rem 1.2rem' }} disabled={loading}>
               <RefreshCw size={16} />
-              <span>Sync Cloud</span>
+              <span>{loading ? 'Loading…' : 'Refresh'}</span>
             </button>
-            <button onClick={() => setIsAuthenticated(false)} className="btn btn-outline-gold" style={{ padding: '0.6rem 1.2rem' }}>
-              <LogOut size={16} />
-              <span>Logout</span>
-            </button>
+            {isFirebaseConfigured && (
+              <button onClick={handleLogout} className="btn btn-outline-gold" style={{ padding: '0.6rem 1.2rem' }}>
+                <LogOut size={16} />
+                <span>Logout</span>
+              </button>
+            )}
           </div>
         </div>
+
+        {!isFirebaseConfigured && (
+          <div style={{ ...errorBoxStyle, background: 'rgba(234, 179, 8, 0.12)', borderColor: 'rgba(234, 179, 8, 0.6)', color: '#fde68a' }}>
+            <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+            <span>Firebase is not set up, so anything saved here stays in this browser only. Add your Firebase settings to the .env file to go live.</span>
+          </div>
+        )}
+
+        {actionError && (
+          <div style={errorBoxStyle} role="alert">
+            <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+            <span>{actionError}</span>
+          </div>
+        )}
 
         {/* Action Success Alert */}
         {actionSuccessMsg && (
@@ -311,16 +434,24 @@ export default function AdminDashboard() {
                       {inq.estimatedCostRange || 'Custom Quote'}
                     </td>
                     <td style={{ padding: '0.85rem' }}>
-                      {inq.attachedFileUrl ? (
-                        <span className="badge badge-blue" style={{ cursor: 'pointer' }}>
+                      {inq.attachedFilePath ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAttachment(inq)}
+                          className="badge badge-blue"
+                          style={{ cursor: 'pointer', border: 'none' }}
+                          title={inq.attachedFileName || 'Attachment'}
+                        >
                           <Download size={12} style={{ marginRight: '4px' }} /> Attachment
-                        </span>
+                        </button>
+                      ) : inq.attachedFileName ? (
+                        <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{inq.attachedFileName}</span>
                       ) : (
                         <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>None</span>
                       )}
                     </td>
                     <td style={{ padding: '0.85rem', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                      {new Date(inq.submittedAt).toLocaleDateString()}
+                      {inq.submittedAt ? new Date(inq.submittedAt).toLocaleDateString() : '—'}
                     </td>
                     <td style={{ padding: '0.85rem' }}>
                       <span className={`badge ${inq.status === 'New' ? 'badge-gold' : 'badge-emerald'}`}>
