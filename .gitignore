@@ -1,1 +1,9 @@
 node_modules
+
+# Local Firebase settings (see .env.example)
+.env
+.env.local
+.env.*.local
+
+# Firebase CLI debug logs
+*-debug.log

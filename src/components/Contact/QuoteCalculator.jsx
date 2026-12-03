@@ -39,6 +39,7 @@ export default function QuoteCalculator({ defaultSubject = '', isOpenModal = fal
   
   const [submitting, setSubmitting] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   // Calculation Logic
   const calculateEstimate = () => {
@@ -77,6 +78,7 @@ export default function QuoteCalculator({ defaultSubject = '', isOpenModal = fal
     }
 
     setSubmitting(true);
+    setSubmitError('');
     const scopeDescription = category === 'Civil Engineering'
       ? `${projectType} - ${sqft} sq.ft (${finishGrade} Grade)`
       : `${productType} - ${quantity} Units`;
@@ -91,11 +93,16 @@ export default function QuoteCalculator({ defaultSubject = '', isOpenModal = fal
       message
     };
 
-    const res = await submitQuoteInquiry(inquiryPayload, file);
-    setSubmitting(false);
-
-    if (res.success) {
-      setSubmittedSuccess(true);
+    try {
+      const res = await submitQuoteInquiry(inquiryPayload, file);
+      if (res.success) setSubmittedSuccess(true);
+    } catch (err) {
+      console.error('Enquiry submission failed:', err);
+      setSubmitError(err.message?.startsWith('File is too large')
+        ? err.message
+        : 'Sorry, your enquiry could not be sent. Please try again, or call us directly.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -375,6 +382,12 @@ export default function QuoteCalculator({ defaultSubject = '', isOpenModal = fal
             />
           </div>
 
+          {submitError && (
+            <p role="alert" style={{ color: '#dc2626', fontSize: '0.9rem', marginBottom: '0.75rem' }}>
+              {submitError}
+            </p>
+          )}
+
           <button 
             type="submit" 
             className="btn btn-primary" 
@@ -382,11 +395,11 @@ export default function QuoteCalculator({ defaultSubject = '', isOpenModal = fal
             style={{ width: '100%', padding: '0.9rem', fontSize: '1.05rem' }}
           >
             {submitting ? (
-              <span>Uploading to Firebase Cloud Storage...</span>
+              <span>Sending…</span>
             ) : (
               <>
                 <Send size={18} />
-                <span>Submit Quote Request to Firebase</span>
+                <span>Submit Quote Request</span>
               </>
             )}
           </button>
