@@ -12,7 +12,8 @@ import {
   ArrowRight,
   X 
 } from 'lucide-react';
-import { getProjects } from '../../firebase/api';
+import { getProjects } from '../../api';
+import { initialProjects } from '../../content/sampleData';
 
 export default function DynamicGallery() {
   const navigate = useNavigate();
@@ -21,17 +22,24 @@ export default function DynamicGallery() {
   const [activeCategory, setActiveCategory] = useState('All');
   const [activeLightbox, setActiveLightbox] = useState(null);
 
+  // Projects from the admin portal; built-in examples until there are some.
+  const [allProjects, setAllProjects] = useState(null);
   useEffect(() => {
-    async function loadProjects() {
-      setLoading(true);
-      const data = await getProjects(activeCategory);
-      setProjects(data);
+    let cancelled = false;
+    getProjects('All').then((items) => {
+      if (cancelled) return;
+      setAllProjects(items?.length ? items : initialProjects);
       setLoading(false);
-    }
-    loadProjects();
-  }, [activeCategory]);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
-  const categories = ['All', 'Civil Engineering', 'Windows & Doors', 'Blinds & Interior'];
+  useEffect(() => {
+    if (!allProjects) return;
+    setProjects(activeCategory === 'All' ? allProjects : allProjects.filter((p) => p.category === activeCategory));
+  }, [allProjects, activeCategory]);
+
+  const categories = ['All', 'Construction', 'Interiors'];
 
   return (
     <section id="gallery" className="section-padding" style={{ background: 'var(--bg-primary)' }}>
@@ -81,7 +89,7 @@ export default function DynamicGallery() {
         {/* Gallery Grid */}
         {loading ? (
           <div style={{ textAlign: 'center', padding: '4rem 0', color: 'var(--text-muted)' }}>
-            <p>Loading dynamic project gallery from Firebase Cloud Storage...</p>
+            <p>Loading projects…</p>
           </div>
         ) : (
           <div style={{
@@ -104,7 +112,7 @@ export default function DynamicGallery() {
                 {/* Image Cover */}
                 <div style={{ height: '280px', position: 'relative', overflow: 'hidden' }}>
                   <img 
-                    src={proj.coverImage} 
+                    src={proj.coverImage || proj.images?.[0] || '/assets/images/Civil.png'} 
                     alt={proj.title}
                     style={{
                       width: '100%',
@@ -201,7 +209,7 @@ export default function DynamicGallery() {
             <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: 0, overflow: 'hidden' }}>
               <div style={{ position: 'relative', height: '420px', background: '#000' }}>
                 <img 
-                  src={activeLightbox.coverImage} 
+                  src={activeLightbox.coverImage || activeLightbox.images?.[0] || '/assets/images/Civil.png'} 
                   alt={activeLightbox.title} 
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />

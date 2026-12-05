@@ -1,52 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSiteContent } from '../../content/SiteContent';
 import { ArrowRight, ArrowLeft, ChevronDown } from 'lucide-react';
 
-const SLIDES = [
-  {
-    id: 1,
-    image: '/assets/images/Aram-Slider-1.png',
-    kicker: 'Turnkey Civil Engineering',
-    headline: ['We engineer', 'spaces that', 'last generations.'],
-    sub: 'From foundation to rooftop — structural precision, luxury finish.',
-    cta: '/services',
-    ctaLabel: 'Our Engineering Services',
-    // Right-side floating preview image
-    sideImage: 'https://images.unsplash.com/photo-1590496793929-36417d3117de?auto=format&fit=crop&w=700&q=85',
-    sideCaption: 'Active Site Supervision',
-  },
-  {
-    id: 2,
-    image: '/assets/images/Aram-Slider-2.png',
-    kicker: 'Premium Architectural Products',
-    headline: ['Elevate every', 'opening with', 'precision craft.'],
-    sub: 'Soundproof windows, thermal doors & motorized blinds — built different.',
-    cta: '/saalaram',
-    ctaLabel: 'Browse Our Catalog',
-    sideImage: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=700&q=85',
-    sideCaption: 'Premium Fenestration',
-  },
-  {
-    id: 3,
-    image: '/assets/images/Aram-Slider-3.png',
-    kicker: 'Portfolio of Excellence',
-    headline: ['150+ projects.', 'One standard —', 'perfection.'],
-    sub: 'Explore our delivered projects across Tamil Nadu and beyond.',
-    cta: '/projects',
-    ctaLabel: 'View Portfolio',
-    sideImage: 'https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=700&q=85',
-    sideCaption: 'Delivered Projects',
-  },
-];
-
-const STATS = [
-  { value: '150+', label: 'Projects Completed' },
-  { value: '8 Yrs', label: 'Engineering Experience' },
-  { value: '10,000+', label: 'Windows & Blinds Installed' },
-];
+// Slides and numbers come from the admin portal (Page content → Home — top slider).
+const cssUrl = (url) => `url("${String(url || '').replace(/["\\\n]/g, '')}")`;
 
 export default function HeroSection({ onOpenQuoteModal }) {
   const navigate = useNavigate();
+  const hero = useSiteContent('aramHero');
+  const SLIDES = hero.slides?.length ? hero.slides : [];
+  const STATS = hero.stats || [];
   const [current, setCurrent] = useState(0);
   const [animating, setAnimating] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -71,7 +35,7 @@ export default function HeroSection({ onOpenQuoteModal }) {
     return () => clearInterval(t);
   }, [next]);
 
-  const slide = SLIDES[current];
+  const slide = SLIDES[current % SLIDES.length] || { headline: '' };
 
   return (
     <section style={{ position: 'relative', height: 'calc(100dvh - var(--nav-h))', minHeight: '580px', marginTop: 'var(--nav-h)', overflow: 'hidden' }}>
@@ -80,11 +44,11 @@ export default function HeroSection({ onOpenQuoteModal }) {
       {SLIDES.map((s, i) => (
         <div key={s.id} style={{
           position: 'absolute', inset: 0,
-          backgroundImage: `url(${s.image})`,
+          backgroundImage: cssUrl(s.image),
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           transition: 'opacity 0.9s ease',
-          opacity: i === current ? 1 : 0,
+          opacity: i === current % SLIDES.length ? 1 : 0,
           zIndex: 0,
         }} />
       ))}
@@ -144,7 +108,7 @@ export default function HeroSection({ onOpenQuoteModal }) {
             transform: visible ? 'translateY(0)' : 'translateY(20px)',
             transition: 'opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s',
           }}>
-            {slide.headline.map((line, i) => (
+            {String(slide.headline).split('\n').filter(Boolean).map((line, i) => (
               <span key={i} style={{
                 display: 'block',
                 color: i === 1 ? 'var(--primary)' : '#fff',
@@ -179,9 +143,14 @@ export default function HeroSection({ onOpenQuoteModal }) {
               transition: 'opacity 0.6s ease 0.4s, transform 0.6s ease 0.4s',
             }}
           >
-            <button onClick={() => navigate(slide.cta)} className="btn btn-primary">
-              {slide.ctaLabel} <ArrowRight size={18} />
-            </button>
+            {slide.ctaLabel && (
+              <button
+                onClick={() => (/^https?:\/\//.test(slide.ctaLink || '') ? (window.location.href = slide.ctaLink) : navigate(slide.ctaLink || '/'))}
+                className="btn btn-primary"
+              >
+                {slide.ctaLabel} <ArrowRight size={18} />
+              </button>
+            )}
             <button onClick={onOpenQuoteModal} className="btn btn-secondary">
               Book Free Consultation
             </button>
@@ -228,9 +197,9 @@ export default function HeroSection({ onOpenQuoteModal }) {
       }}>
         {SLIDES.map((_, i) => (
           <button key={i} onClick={() => goTo(i)} style={{
-            width: i === current ? '32px' : '8px',
+            width: i === current % SLIDES.length ? '32px' : '8px',
             height: '2px',
-            background: i === current ? 'var(--primary)' : 'rgba(255,255,255,0.35)',
+            background: i === current % SLIDES.length ? 'var(--primary)' : 'rgba(255,255,255,0.35)',
             border: 'none', cursor: 'pointer',
             transition: 'all 0.4s ease',
           }} />

@@ -1,11 +1,21 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { MapPin, Phone, Mail, ArrowRight } from 'lucide-react';
+import { useSiteContent, telHref } from '../../content/SiteContent';
 
 export default function Footer({ onOpenQuoteModal }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isSaalaramPortal = pathname.startsWith('/saalaram');
+  // Contact details and social links come from the admin portal (Contact details).
+  const allContact = useSiteContent('contact');
+  const contact = isSaalaramPortal ? allContact.saalaram : allContact.aram;
+  const socials = [
+    ['Facebook', allContact.social?.facebook],
+    ['Instagram', allContact.social?.instagram],
+    ['LinkedIn', allContact.social?.linkedin],
+    ['YouTube', allContact.social?.youtube],
+  ].filter(([, url]) => url);
 
   const goTo = (path) => {
     navigate(path);
@@ -64,10 +74,14 @@ export default function Footer({ onOpenQuoteModal }) {
             </p>
 
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              {['Facebook', 'Instagram', 'LinkedIn', 'YouTube'].map((social, i) => (
+              {socials.map(([social, url], i) => (
                 <a
                   key={i}
-                  href="#"
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={social}
+                  title={social}
                   className="footer-social-icon"
                   style={{
                     width: '40px', height: '40px',
@@ -164,10 +178,10 @@ export default function Footer({ onOpenQuoteModal }) {
             <h4 style={{ color: '#fff', fontSize: '1rem', fontWeight: 700, marginBottom: '22px' }}>Get In Touch</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '28px' }}>
               {[
-                { Icon: MapPin, text: 'Saalaram Office & Showroom, Madurai, Tamil Nadu — 625001' },
-                { Icon: Phone, text: '+91 XXXXX XXXXX' },
-                { Icon: Mail, text: isSaalaramPortal ? 'solutions@saalaram.com' : 'contact@saalaram.com' },
-              ].map(({ Icon, text }, i) => (
+                { Icon: MapPin, text: contact.address },
+                { Icon: Phone, text: contact.phone, href: telHref(contact.phone) },
+                { Icon: Mail, text: contact.email, href: `mailto:${contact.email}` },
+              ].filter((row) => row.text).map(({ Icon, text, href }, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
                   <div style={{
                     width: '40px', height: '40px', flexShrink: 0,
@@ -178,7 +192,11 @@ export default function Footer({ onOpenQuoteModal }) {
                   }}>
                     <Icon size={17} />
                   </div>
-                  <span style={{ fontSize: '0.88rem', lineHeight: '1.5', paddingTop: '10px' }}>{text}</span>
+                  {href ? (
+                    <a href={href} style={{ fontSize: '0.88rem', lineHeight: '1.5', paddingTop: '10px', color: 'inherit', textDecoration: 'none', overflowWrap: 'anywhere' }}>{text}</a>
+                  ) : (
+                    <span style={{ fontSize: '0.88rem', lineHeight: '1.5', paddingTop: '10px' }}>{text}</span>
+                  )}
                 </div>
               ))}
             </div>

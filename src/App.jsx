@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 
 import Navbar from './components/Navigation/Navbar';
 import Footer from './components/Navigation/Footer';
@@ -14,17 +14,12 @@ import ProjectsPage from './pages/ProjectsPage';
 import SaalaramHome     from './pages/saalaram/SaalaramHome';
 import SaalaramProducts from './pages/saalaram/SaalaramProducts';
 
-import AdminDashboard from './components/Admin/AdminDashboard';
-
-// Hide navbar/footer on /admin
 function Layout({ children, onOpenQuoteModal }) {
-  const { pathname } = useLocation();
-  const isAdmin = pathname === '/admin';
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {!isAdmin && <Navbar onOpenQuoteModal={onOpenQuoteModal} />}
+      <Navbar onOpenQuoteModal={onOpenQuoteModal} />
       <main style={{ flex: 1 }}>{children}</main>
-      {!isAdmin && <Footer onOpenQuoteModal={onOpenQuoteModal} />}
+      <Footer onOpenQuoteModal={onOpenQuoteModal} />
     </div>
   );
 }
@@ -55,8 +50,6 @@ export default function App() {
         <Route path="/saalaram"          element={<SaalaramHome     onOpenQuoteModal={handleOpenQuoteModal} />} />
         <Route path="/saalaram/aboutus"  element={<Navigate to="/saalaram#about-us" replace />} />
         <Route path="/saalaram/products" element={<SaalaramProducts onOpenQuoteModal={handleOpenQuoteModal} />} />
-
-        <Route path="/admin"     element={<AdminDashboard />} />
 
         {/* 404 fallback */}
         <Route path="*" element={<Navigate to="/home" replace />} />

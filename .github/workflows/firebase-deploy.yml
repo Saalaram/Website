@@ -1,11 +1,11 @@
-# Deploys the website, security rules and database index to Firebase
-# every time something is merged (pushed) into the main branch.
+# Builds the website and deploys it to Firebase Hosting every time something
+# is merged (pushed) into main. The website needs no Firebase settings of its
+# own: it gets all data from the API (repo Saalaram/website-api) through the
+# /api/** rewrite in firebase.json.
 #
 # One-time setup in GitHub → repository Settings → Secrets and variables → Actions:
-#   Secret    FIREBASE_SERVICE_ACCOUNT   the JSON key of a Firebase service account
-#   Variables VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID,
-#             VITE_FIREBASE_STORAGE_BUCKET, VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_APP_ID
-# See FIREBASE_SETUP.md → "Automatic deploys from GitHub".
+#   Secret FIREBASE_SERVICE_ACCOUNT   the JSON key of the github-deploy service account
+# See FIREBASE_SETUP.md.
 
 name: Deploy to Firebase
 
@@ -23,30 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    env:
-      VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
-      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
-      VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
-      VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
-      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check Firebase settings are present
-        run: |
-          missing=""
-          for v in VITE_FIREBASE_API_KEY VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID VITE_FIREBASE_STORAGE_BUCKET; do
-            [ -z "${!v}" ] && missing="$missing $v"
-          done
-          if [ -n "$missing" ]; then
-            echo "::error::Missing repository variables:$missing. Without them the live site would run in demo mode, so the deploy was stopped."
-            exit 1
-          fi
-
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - run: npm ci
@@ -58,5 +40,5 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
-      - name: Deploy hosting, rules and indexes
-        run: npx --yes firebase-tools@13 deploy --only hosting,firestore,storage --project "$VITE_FIREBASE_PROJECT_ID" --non-interactive
+      - name: Deploy website
+        run: npx --yes firebase-tools@15 deploy --only hosting --project aram-2026 --non-interactive

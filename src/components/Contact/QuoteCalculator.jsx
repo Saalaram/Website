@@ -14,9 +14,11 @@ import {
   Sparkles, 
   X 
 } from 'lucide-react';
-import { submitQuoteInquiry } from '../../firebase/api';
+import { submitQuoteInquiry, submitErrorMessage } from '../../api';
+import { useSiteContent } from '../../content/SiteContent';
 
 export default function QuoteCalculator({ defaultSubject = '', isOpenModal = false, onCloseModal }) {
+  const contact = useSiteContent('contact').aram;
   const [category, setCategory] = useState(
     (defaultSubject || '').includes('Product') ? 'Products' : 'Civil Engineering'
   );
@@ -98,9 +100,7 @@ export default function QuoteCalculator({ defaultSubject = '', isOpenModal = fal
       if (res.success) setSubmittedSuccess(true);
     } catch (err) {
       console.error('Enquiry submission failed:', err);
-      setSubmitError(err.message?.startsWith('File is too large')
-        ? err.message
-        : 'Sorry, your enquiry could not be sent. Please try again, or call us directly.');
+      setSubmitError(err.message?.startsWith('File is too large') ? err.message : submitErrorMessage(err, contact.phone));
     } finally {
       setSubmitting(false);
     }

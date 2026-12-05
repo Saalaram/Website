@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   Square, DoorOpen, Lightbulb, Check, Eye, Star, X, ArrowRight, Sparkles, Filter
 } from 'lucide-react';
-import { getProducts } from '../../firebase/api';
+import { getProducts } from '../../api';
 import SaalaramContactForm from '../../components/Saalaram/SaalaramContactForm';
 
 const staticWindows = [
@@ -110,24 +110,20 @@ export default function SaalaramProducts({ onOpenQuoteModal }) {
   const initialCategory = searchParams.get('cat') || 'All';
   const [activeCategory, setActiveCategory] = useState(initialCategory.toLowerCase());
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [firebaseProducts, setFirebaseProducts] = useState([]);
+  // Products from the admin portal; null until loaded or if the API is unreachable.
+  const [apiProducts, setApiProducts] = useState(null);
 
   useEffect(() => {
-    async function load() {
-      try {
-        const data = await getProducts('All');
-        setFirebaseProducts(data || []);
-      } catch {
-        setFirebaseProducts([]);
-      }
-    }
-    load();
+    let cancelled = false;
+    getProducts('All').then((items) => { if (!cancelled) setApiProducts(items); });
+    return () => { cancelled = true; };
   }, []);
 
   const categories = ['all', 'windows', 'doors', 'lights'];
 
   const allStatic = [...staticWindows, ...staticDoors, ...staticLights];
-  const combined = [...firebaseProducts, ...allStatic];
+  // Built-in examples are shown only until real products are added.
+  const combined = apiProducts?.length ? apiProducts : allStatic;
 
   const displayed = activeCategory === 'all'
     ? combined
@@ -203,7 +199,7 @@ export default function SaalaramProducts({ onOpenQuoteModal }) {
             {displayed.map((prod) => (
               <div key={prod.id} style={{ background: '#111d33', border: '1px solid rgba(59,130,246,0.2)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ height: '230px', overflow: 'hidden', position: 'relative' }}>
-                  <img src={prod.images ? prod.images[0] : prod.image} alt={prod.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={prod.images?.[0] || prod.image || '/assets/images/Civil.png'} alt={prod.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   <span style={{ position: 'absolute', top: '12px', left: '12px', padding: '4px 10px', background: '#2563eb', color: '#fff', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>
                     {prod.category}
                   </span>
@@ -260,7 +256,7 @@ export default function SaalaramProducts({ onOpenQuoteModal }) {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem', marginBottom: '1.5rem' }}>
-              <img src={selectedProduct.images ? selectedProduct.images[0] : selectedProduct.image} alt={selectedProduct.name} style={{ width: '100%', height: '300px', objectFit: 'cover' }} />
+              <img src={selectedProduct.images?.[0] || selectedProduct.image || '/assets/images/Civil.png'} alt={selectedProduct.name} style={{ width: '100%', height: '300px', objectFit: 'cover' }} />
               <div>
                 <h4 style={{ color: '#60a5fa', marginBottom: '10px', fontWeight: 700, fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Product Overview</h4>
                 <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.95rem', lineHeight: 1.7, marginBottom: '1.5rem' }}>
