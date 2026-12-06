@@ -42,7 +42,9 @@ Do these in order. Steps 1–3 are in the [Firebase console](https://console.fir
 1. [Google Cloud console → IAM & Admin → Service accounts](https://console.cloud.google.com/iam-admin/serviceaccounts),
    project **aram-2026** → **Create service account** → name `github-deploy`.
 2. Roles: **Firebase Admin**, **Cloud Functions Admin**, **Service Account User**,
-   **API Keys Viewer**, **Service Usage Consumer**.
+   **Artifact Registry Administrator**, **Service Usage Admin**, **API Keys Viewer**.
+   (The API's first deploy switches on Cloud Functions, Cloud Build, Cloud Run
+   and Artifact Registry, which needs Service Usage Admin.)
 3. Open it → **Keys** → Add key → **JSON**. Keep the file private, like a
    password; delete it after step 3.
 
