@@ -1,5 +1,5 @@
 // All data comes from the website API (repo: Saalaram/website-api).
-// In production Firebase Hosting forwards /api/** to the API; in development
+// In production the web server (Caddy) forwards /api/** to the API; in development
 // Vite forwards it (see vite.config.js).
 const BASE = import.meta.env.VITE_API_BASE || '/api/v1';
 
