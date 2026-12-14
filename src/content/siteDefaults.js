@@ -1,6 +1,6 @@
 // Built-in website content. The site shows this if the API cannot be
 // reached; normally the text comes from the API (GET /api/v1/site), where
-// admins edit it. Copy of website-api functions/src/content/defaults.js —
+// admins edit it. Copy of website-api functions/src/models/contentDefaults.js —
 // keep the two in sync.
 
 export const CONTENT_DEFAULTS = {

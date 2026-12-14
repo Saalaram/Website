@@ -14,6 +14,10 @@ Visitors ──► Website ─────┐
 Admins ───► admin-portal ─┘                               └─► Cloud Storage (photos, files)
 ```
 
+- The system follows MVC: **models** (data, rules and database access) and
+  **controllers** (request handling) live in `website-api`, organised in
+  `models/`, `controllers/` and `routes/` folders; the website and admin
+  portal are the **views**.
 - Both websites call `/api/...` on their own address; Firebase Hosting forwards
   it to the API function (see `rewrites` in `firebase.json`).
 - Browsers never touch the database directly. The security rules (in
