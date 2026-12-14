@@ -3,9 +3,9 @@ import {
   MapPin, Maximize, Calendar, Building2,
   Sofa, X, ArrowRight, Maximize2
 } from 'lucide-react';
-import { getProjects } from '../firebase/api';
+import { getProjects } from '../api';
 
-// Static placeholder projects for when Firebase has no data
+// Example projects shown until real ones are added in the admin portal
 const staticConstruction = [
   {
     id: 'c1',
@@ -204,25 +204,21 @@ function ProjectCard({ project, onClick }) {
 export default function ProjectsPage({ onOpenQuoteModal }) {
   const [activeGroup, setActiveGroup] = useState('construction');
   const [lightbox, setLightbox] = useState(null);
-  const [firebaseProjects, setFirebaseProjects] = useState([]);
+  const [apiProjects, setApiProjects] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function load() {
-      setLoading(true);
-      try {
-        const data = await getProjects('All');
-        setFirebaseProjects(data || []);
-      } catch {
-        setFirebaseProjects([]);
-      }
+    let cancelled = false;
+    getProjects('All').then((items) => {
+      if (cancelled) return;
+      setApiProjects(items);
       setLoading(false);
-    }
-    load();
+    });
+    return () => { cancelled = true; };
   }, []);
 
-  // Merge firebase + static, deduplicate by id
-  const allProjects = [...firebaseProjects, ...staticConstruction, ...staticInteriors];
+  // Projects from the admin portal; built-in examples until there are some.
+  const allProjects = apiProjects?.length ? apiProjects : [...staticConstruction, ...staticInteriors];
   const constructionProjects = allProjects.filter(p =>
     p.category === 'Construction' || p.category === 'Civil Engineering'
   );

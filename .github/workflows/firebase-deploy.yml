@@ -1,0 +1,44 @@
+# Builds the website and deploys it to Firebase Hosting every time something
+# is merged (pushed) into main. The website needs no Firebase settings of its
+# own: it gets all data from the API (repo Saalaram/website-api) through the
+# /api/** rewrite in firebase.json.
+#
+# One-time setup in GitHub → repository Settings → Secrets and variables → Actions:
+#   Secret FIREBASE_SERVICE_ACCOUNT   the JSON key of the github-deploy service account
+# See FIREBASE_SETUP.md.
+
+name: Deploy to Firebase
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # allows a manual re-run from the Actions tab
+
+concurrency:
+  group: firebase-deploy-live
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Deploy website
+        run: npx --yes firebase-tools@15 deploy --only hosting --project aram-2026 --non-interactive

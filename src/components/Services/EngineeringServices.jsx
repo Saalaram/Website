@@ -1,48 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle } from 'lucide-react';
-
-const SERVICES = [
-  {
-    number: '01',
-    category: 'CONSTRUCTION',
-    title: 'Turnkey House & Villa Construction',
-    description: 'End-to-end residential construction from excavation to premium elevation finishes.',
-    features: ['Earthquake-resistant RCC framing', 'M25/M30 grade concrete', 'Daily engineer site supervision'],
-    // Workers actively pouring concrete on scaffolding
-    image: 'https://images.unsplash.com/photo-1590496793929-36417d3117de?auto=format&fit=crop&w=900&q=85',
-  },
-  {
-    number: '02',
-    category: 'STRUCTURAL',
-    title: 'Apartment & Multi-Storey Buildings',
-    description: 'Large-scale residential and commercial complex execution with safety-first engineering.',
-    features: ['Multi-storey column & beam framing', 'Fire safety compliance', 'Basement waterproofing'],
-    // Multi-storey apartment building — verified working
-    image: 'https://images.unsplash.com/photo-1486325212027-8081e485255e?auto=format&fit=crop&w=900&q=85',
-  },
-  {
-    number: '03',
-    category: 'ADVISORY',
-    title: 'Structural Consultation & Audit',
-    description: 'Independent structural auditing, load-bearing assessment, and retrofitting advisory.',
-    features: ['Non-destructive NDT testing', 'Load distribution analysis', 'Structural stability certification'],
-    // Engineer reviewing blueprints / inspection
-    image: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=85',
-  },
-  {
-    number: '04',
-    category: 'PLANNING',
-    title: 'Blueprint & Sanction Approval',
-    description: 'CAD blueprints, 3D elevations, and seamless local government permit facilitation.',
-    features: ['2D floor plans & 3D renderings', 'Municipal rule compliance', 'Fast-track permit paperwork'],
-    // Architectural blueprints / CAD drawings close-up
-    image: 'https://images.unsplash.com/photo-1541123437800-1bb1317badc2?auto=format&fit=crop&w=900&q=85',
-  },
-];
+import { useSiteContent } from '../../content/SiteContent';
 
 export default function EngineeringServices({ onOpenQuoteModal }) {
   const navigate = useNavigate();
+  // Text comes from the admin portal (Page content → Home — Civil engineering services).
+  const section = useSiteContent('homeServices');
+  const SERVICES = (section.items || []).map((svc, i) => ({ ...svc, number: String(i + 1).padStart(2, '0') }));
 
   return (
     <section id="engineering" style={{
@@ -62,7 +27,7 @@ export default function EngineeringServices({ onOpenQuoteModal }) {
         }}>
           <div>
             <div className="eyebrow" style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '18px', color: 'var(--primary)' }}>
-              Civil Engineering
+              {section.eyebrow}
             </div>
             <h2 style={{
               fontFamily: "'Lato', sans-serif",
@@ -71,11 +36,11 @@ export default function EngineeringServices({ onOpenQuoteModal }) {
               lineHeight: 1.12, letterSpacing: '-0.02em',
               maxWidth: '620px',
             }}>
-              Complete structural solutions, built to last
+              {section.heading}
             </h2>
           </div>
           <p style={{ color: 'rgba(255, 255, 255, 0.75)', maxWidth: '440px', fontSize: '1.03rem', lineHeight: '1.7' }}>
-            From first soil test to roof parapet — we manage every phase of your construction with licensed civil engineers on site, every day.
+            {section.intro}
           </p>
         </div>
 
@@ -119,7 +84,7 @@ export default function EngineeringServices({ onOpenQuoteModal }) {
                   letterSpacing: '0.16em', textTransform: 'uppercase',
                   display: 'block', marginBottom: '14px',
                 }}>
-                  {svc.number} / {svc.category}
+                  {svc.number}{svc.category ? ` / ${svc.category}` : ''}
                 </span>
 
                 <h3 style={{
@@ -136,7 +101,7 @@ export default function EngineeringServices({ onOpenQuoteModal }) {
                 </p>
 
                 <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '24px' }}>
-                  {svc.features.map((f, i) => (
+                  {(svc.features || []).map((f, i) => (
                     <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'rgba(255,255,255,0.85)', fontSize: '0.84rem' }}>
                       <CheckCircle size={14} color="var(--primary)" style={{ flexShrink: 0 }} />
                       {f}

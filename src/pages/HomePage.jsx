@@ -23,7 +23,7 @@ export default function HomePage({ onOpenQuoteModal }) {
         <EngineeringServices onOpenQuoteModal={onOpenQuoteModal} />
       </div>
 
-      {/* ④ Firebase Portfolio Gallery */}
+      {/* ④ Portfolio Gallery */}
       <div id="gallery">
         <DynamicGallery />
       </div>

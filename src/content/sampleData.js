@@ -1,9 +1,9 @@
-// Initial architectural and engineering project data
+// Example projects and products shown until real ones are added in the admin portal.
 export const initialProjects = [
   {
     id: "proj_1",
     title: "Celestial Heights - Luxury Villa Construction",
-    category: "Civil Engineering",
+    category: "Construction",
     clientName: "Royals Residency Group",
     location: "Green Valley Phase II",
     squareFeet: "5,400 sq.ft",
@@ -20,7 +20,7 @@ export const initialProjects = [
   {
     id: "proj_2",
     title: "Acoustic Glass Glazing & Slim-Line Sliding Windows",
-    category: "Windows & Doors",
+    category: "Interiors",
     clientName: "Skyline Apartments",
     location: "Metropolis Tower",
     squareFeet: "12,000 sq.ft Glazing",
@@ -36,7 +36,7 @@ export const initialProjects = [
   {
     id: "proj_3",
     title: "Motorized Smart Blinds & Venetian Interior Installation",
-    category: "Blinds & Interior",
+    category: "Interiors",
     clientName: "Nexus Tech Corporate Park",
     location: "Financial District",
     squareFeet: "18,500 sq.ft Coverage",
@@ -52,7 +52,7 @@ export const initialProjects = [
   {
     id: "proj_4",
     title: "Commercial Multi-Story Structural Consultation & Planning",
-    category: "Civil Engineering",
+    category: "Construction",
     clientName: "Apex Retail Developers",
     location: "North Suburbs",
     squareFeet: "32,000 sq.ft",

@@ -1,20 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Phone, Mail, MapPin } from 'lucide-react';
+import { useSiteContent, telHref } from '../../content/SiteContent';
+import RichText from '../../content/RichText';
 
 export default function AboutSection({ onOpenQuoteModal }) {
   const navigate = useNavigate();
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef(null);
 
-  const whyChooseUsItems = [
-    'Architecture, Engineering & Construction under one roof',
-    'Premium Windows, Doors, Blinds & Glazing Systems',
-    'Thoughtful Design Backed by Structural Expertise',
-    'End-to-End Project Delivery',
-    'Technology-Driven, Detail-Oriented Approach',
-    'Based in Coimbatore, Serving Clients Across Tamil Nadu',
-  ];
+  // Text comes from the admin portal (Page content → Home — About us; Contact details).
+  const about = useSiteContent('aramAbout');
+  const contact = useSiteContent('contact').aram;
+  const whyChooseUsItems = about.whyChooseUs || [];
 
   const [isProcessVisible, setIsProcessVisible] = useState(false);
   const processRef = useRef(null);
@@ -104,7 +102,7 @@ export default function AboutSection({ onOpenQuoteModal }) {
                 transition: 'all 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.25s',
               }}
             >
-              Crafting Landmarks. Defining Legacies
+              {about.heading}
             </h2>
 
             {/* 3. Text Paragraphs - Staggered Scroll Animated */}
@@ -116,65 +114,23 @@ export default function AboutSection({ onOpenQuoteModal }) {
                 lineHeight: '1.8',
               }}
             >
-              <p
-                style={{
-                  marginBottom: '16px',
-                  opacity: isVisible ? 1 : 0,
-                  transform: isVisible ? 'translateY(0)' : 'translateY(25px)',
-                  transition: 'all 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.4s',
-                }}
-              >
-                Founded in <strong style={{ color: 'var(--dark)', fontWeight: 700 }}>2018</strong> by <strong style={{ color: 'var(--dark)', fontWeight: 700 }}>Er. Kumaravel Muthusamy, ARAM Architecture</strong> is a contemporary architecture and design studio based in Coimbatore, specializing in architecture, structural engineering, interior design, and construction. We create spaces that balance functionality, aesthetics, and lasting value.
-              </p>
-              <p
-                style={{
-                  marginBottom: '16px',
-                  opacity: isVisible ? 1 : 0,
-                  transform: isVisible ? 'translateY(0)' : 'translateY(25px)',
-                  transition: 'all 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.55s',
-                }}
-              >
-                Our multidisciplinary approach combines <strong style={{ color: 'var(--dark)', fontWeight: 700 }}>engineering precision, architectural creativity, technology, and meticulous craftsmanship</strong> to deliver projects that are thoughtfully designed and expertly executed. Every space reflects our commitment to innovation, quality, and enduring design.
-              </p>
-              <p
-                style={{
-                  marginBottom: 0,
-                  opacity: isVisible ? 1 : 0,
-                  transform: isVisible ? 'translateY(0)' : 'translateY(25px)',
-                  transition: 'all 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.7s',
-                }}
-              >
-                Together with our sister concern,{' '}
-                <button
-                  onClick={() => {
-                    navigate('/saalaram');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
+              {about.paragraphs.map((para, i) => (
+                <p
+                  key={i}
                   style={{
-                    background: 'none',
-                    border: 'none',
-                    padding: 0,
-                    margin: 0,
-                    font: 'inherit',
-                    color: 'var(--dark)',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    borderBottom: '2px dotted var(--dark)',
-                    transition: 'all 0.2s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#2563eb';
-                    e.currentTarget.style.borderColor = '#2563eb';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.color = 'var(--dark)';
-                    e.currentTarget.style.borderColor = 'var(--dark)';
+                    marginBottom: i === about.paragraphs.length - 1 ? 0 : '16px',
+                    opacity: isVisible ? 1 : 0,
+                    transform: isVisible ? 'translateY(0)' : 'translateY(25px)',
+                    transition: `all 1.2s cubic-bezier(0.16, 1, 0.3, 1) ${0.4 + i * 0.15}s`,
                   }}
                 >
-                  SAALARAM
-                </button>
-                , we provide a complete solution under one roof - offering <strong style={{ color: 'var(--dark)', fontWeight: 700 }}>premium windows, doors, blinds, glazing systems, and façade solutions</strong> alongside our design and construction services. This integrated expertise ensures a seamless journey from concept to completion, delivering spaces built to inspire and endure.
-              </p>
+                  <RichText
+                    text={para}
+                    strongStyle={{ color: 'var(--dark)', fontWeight: 700 }}
+                    linkStyle={{ color: 'var(--dark)', fontWeight: 700, textDecoration: 'none', borderBottom: '2px dotted var(--dark)' }}
+                  />
+                </p>
+              ))}
             </div>
           </div>
 
@@ -540,10 +496,10 @@ export default function AboutSection({ onOpenQuoteModal }) {
         <div className="container">
           <div className="contact-strip-grid">
             {[
-              { icon: Phone, label: 'Call Us', value: '+91 81221 98345' },
-              { icon: Mail, label: 'Email Us', value: 'saalaramsolutions@gmail.com' },
-              { icon: MapPin, label: 'Visit Us', value: 'Coimbatore, Tamil Nadu' },
-            ].map(({ icon: Icon, label, value }, i) => (
+              { icon: Phone, label: 'Call Us', value: contact.phone, href: telHref(contact.phone) },
+              { icon: Mail, label: 'Email Us', value: contact.email, href: `mailto:${contact.email}` },
+              { icon: MapPin, label: 'Visit Us', value: contact.address },
+            ].filter((item) => item.value).map(({ icon: Icon, label, value, href }, i) => (
               <div key={i} className="contact-strip-item">
                 <div style={{
                   width: '48px', height: '48px',
@@ -559,7 +515,11 @@ export default function AboutSection({ onOpenQuoteModal }) {
                   <small style={{ display: 'block', color: 'var(--muted)', fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, marginBottom: '4px' }}>
                     {label}
                   </small>
-                  <strong style={{ color: 'var(--dark)', fontSize: '1rem', fontWeight: 700 }}>{value}</strong>
+                  {href ? (
+                    <a href={href} style={{ color: 'var(--dark)', fontSize: '1rem', fontWeight: 700, textDecoration: 'none', overflowWrap: 'anywhere' }}>{value}</a>
+                  ) : (
+                    <strong style={{ color: 'var(--dark)', fontSize: '1rem', fontWeight: 700 }}>{value}</strong>
+                  )}
                 </div>
               </div>
             ))}

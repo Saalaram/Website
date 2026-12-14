@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Square, DoorOpen, Lightbulb, ArrowRight,
   Check, Sparkles, ShieldCheck, Award, Layers
 } from 'lucide-react';
+import RichText from '../../content/RichText';
 import SaalaramContactForm from '../../components/Saalaram/SaalaramContactForm';
+import { useSiteContent } from '../../content/SiteContent';
+import { getProducts } from '../../api';
 
 const staticFeatured = [
   {
@@ -32,6 +35,19 @@ const staticFeatured = [
 
 export default function SaalaramHome({ onOpenQuoteModal }) {
   const navigate = useNavigate();
+  // Text comes from the admin portal (Page content → Saalaram — home page).
+  const page = useSiteContent('saalaramHome');
+  // Featured products from the admin portal; built-in examples until there are some.
+  const [featured, setFeatured] = useState(staticFeatured);
+  useEffect(() => {
+    let cancelled = false;
+    getProducts().then((items) => {
+      if (cancelled || !items?.length) return;
+      const picks = items.filter((p) => p.featured);
+      setFeatured((picks.length ? picks : items).slice(0, 3));
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <div style={{ paddingTop: 'var(--nav-h)', background: '#0a1222', color: '#fff', minHeight: '100vh', overflowX: 'hidden' }}>
@@ -62,7 +78,7 @@ export default function SaalaramHome({ onOpenQuoteModal }) {
                 fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.14em',
                 textTransform: 'uppercase', marginBottom: '24px',
               }}>
-                <Sparkles size={14} /> Architectural Fenestration &amp; Lighting
+                <Sparkles size={14} /> {page.heroEyebrow}
               </div>
 
               <h1 style={{
@@ -79,8 +95,7 @@ export default function SaalaramHome({ onOpenQuoteModal }) {
                 color: 'rgba(255,255,255,0.7)', fontSize: 'clamp(0.92rem, 2.5vw, 1.08rem)',
                 lineHeight: '1.78', maxWidth: '520px', marginBottom: '36px',
               }}>
-                Engineered soundproof windows, thermal doors, motorized blinds, and architectural lighting
-                systems built for acoustic isolation and luxury homes in South India.
+                {page.heroText}
               </p>
 
               <div className="sl-hero-btns">
@@ -164,24 +179,16 @@ export default function SaalaramHome({ onOpenQuoteModal }) {
                 fontSize: 'clamp(1.5rem, 5vw, 2.4rem)',
                 color: '#fff', fontWeight: 600, lineHeight: 1.15, marginBottom: '24px',
               }}>
-                Pioneering High-Performance Fenestration &amp; Architectural Lighting
+                {page.aboutHeading}
               </h2>
-              <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: '1rem', lineHeight: '1.78', marginBottom: '20px' }}>
-                Saalaram Solutions is South India's premier manufacturer and installer of acoustic uPVC windows,
-                architectural aluminum doors, motorized blinds, and luxury lighting systems.
-              </p>
-              <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: '1rem', lineHeight: '1.78', marginBottom: '32px' }}>
-                Combining precision German hardware with ISO-certified fabrication, every window and door is engineered
-                to withstand tropical heat, monsoon wind loads, and urban noise pollution.
-              </p>
+              {(page.aboutParagraphs || []).map((para, i, all) => (
+                <p key={i} style={{ color: 'rgba(255,255,255,0.65)', fontSize: '1rem', lineHeight: '1.78', marginBottom: i === all.length - 1 ? '32px' : '20px' }}>
+                  <RichText text={para} strongStyle={{ color: '#fff' }} linkStyle={{ color: '#60a5fa' }} />
+                </p>
+              ))}
 
               <div className="sl-about-checklist">
-                {[
-                  '10,000+ Window Units Installed',
-                  'ISO 9001:2015 Certified Plant',
-                  'German Multi-Point Locks',
-                  'Acoustic STC Rating Up to 42dB',
-                ].map((item, i) => (
+                {(page.aboutHighlights || []).map((item, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <ShieldCheck size={18} color="#60a5fa" style={{ flexShrink: 0 }} />
                     <span style={{ color: '#fff', fontSize: '0.88rem', fontWeight: 600 }}>{item}</span>
@@ -339,13 +346,13 @@ export default function SaalaramHome({ onOpenQuoteModal }) {
           </div>
 
           <div className="sl-featured-grid">
-            {staticFeatured.map((prod) => (
+            {featured.map((prod) => (
               <div key={prod.id} style={{
                 background: '#111d33', border: '1px solid rgba(255,255,255,0.1)',
                 overflow: 'hidden', display: 'flex', flexDirection: 'column',
               }}>
                 <div style={{ height: '220px', overflow: 'hidden', position: 'relative' }}>
-                  <img src={prod.images[0]} alt={prod.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={prod.images?.[0] || '/assets/images/Civil.png'} alt={prod.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   <span style={{
                     position: 'absolute', top: '12px', left: '12px',
                     padding: '4px 10px', background: '#2563eb', color: '#fff',

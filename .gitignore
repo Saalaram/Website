@@ -7,3 +7,9 @@ node_modules
 
 # Firebase CLI debug logs
 *-debug.log
+
+# Build output (GitHub Actions builds it on deploy)
+dist/
+
+# Firebase CLI deploy cache
+.firebase/

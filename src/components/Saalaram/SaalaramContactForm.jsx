@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { Send, Phone, Mail, MapPin, CheckCircle2, Sparkles } from 'lucide-react';
-import { submitQuoteInquiry } from '../../firebase/api';
+import { submitQuoteInquiry, submitErrorMessage } from '../../api';
+import { useSiteContent, telHref, whatsappHref } from '../../content/SiteContent';
 
 export default function SaalaramContactForm({ defaultSubject = '' }) {
+  // Contact details come from the admin portal (Contact details → Saalaram Solutions).
+  const contact = useSiteContent('contact').saalaram;
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -30,7 +33,7 @@ export default function SaalaramContactForm({ defaultSubject = '' }) {
       setSubmitted(true);
     } catch (err) {
       console.error('Enquiry submission failed:', err);
-      setSubmitError('Sorry, your enquiry could not be sent. Please try again, or call us directly.');
+      setSubmitError(submitErrorMessage(err, contact.phone));
     }
     setLoading(false);
   };
@@ -70,10 +73,11 @@ export default function SaalaramContactForm({ defaultSubject = '' }) {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', marginBottom: '40px' }}>
               {[
-                { icon: Phone, title: 'Direct Call / WhatsApp', info: '+91 XXXXX XXXXX', sub: 'Mon – Sat, 9:00 AM – 7:00 PM' },
-                { icon: Mail, title: 'Product Enquiries', info: 'solutions@saalaram.com', sub: 'Instant email response' },
-                { icon: MapPin, title: 'Experience Center & Factory', info: 'Madurai, Tamil Nadu — 625001', sub: 'Visit our window & door showroom' },
-              ].map(({ icon: Icon, title, info, sub }, i) => (
+                { icon: Phone, title: contact.whatsapp ? 'Direct Call' : 'Direct Call / WhatsApp', info: contact.phone, sub: contact.hours, href: telHref(contact.phone) },
+                { icon: Phone, title: 'WhatsApp', info: contact.whatsapp, sub: 'Message us any time', href: whatsappHref(contact.whatsapp) },
+                { icon: Mail, title: 'Product Enquiries', info: contact.email, sub: 'Instant email response', href: `mailto:${contact.email}` },
+                { icon: MapPin, title: 'Experience Center & Factory', info: contact.address, sub: 'Visit our window & door showroom' },
+              ].filter((row) => row.info).map(({ icon: Icon, title, info, sub, href }, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '16px' }}>
                   <div style={{
                     width: '46px', height: '46px',
@@ -86,8 +90,12 @@ export default function SaalaramContactForm({ defaultSubject = '' }) {
                   </div>
                   <div>
                     <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '3px' }}>{title}</div>
-                    <div style={{ color: '#fff', fontWeight: 700, fontSize: '1rem' }}>{info}</div>
-                    <div style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.82rem' }}>{sub}</div>
+                    {href ? (
+                      <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" style={{ color: '#fff', fontWeight: 700, fontSize: '1rem', textDecoration: 'none', overflowWrap: 'anywhere' }}>{info}</a>
+                    ) : (
+                      <div style={{ color: '#fff', fontWeight: 700, fontSize: '1rem' }}>{info}</div>
+                    )}
+                    {sub && <div style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.82rem' }}>{sub}</div>}
                   </div>
                 </div>
               ))}
